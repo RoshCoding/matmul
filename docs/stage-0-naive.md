@@ -84,8 +84,9 @@ rounded and the order of additions cannot matter.
 is the standard worst-case bound for a sum of this length, doubled because both sides are
 rounded.
 
-The tests also check themselves. Five multiplies with one deliberate mistake each must be
-rejected, or the test program fails.
+The tests also check themselves: multiplies with one deliberate mistake each must be rejected,
+or the test program fails. The tests have grown since this stage; [testing.md](testing.md)
+describes them as they are now.
 
 ## Results
 
