@@ -54,6 +54,10 @@ $(BUILD)/test_matmul_asan: $(ASAN_OBJS) $(BUILD)/asan-obj/tests/test_matmul.o
 # The benchmark records the flags it was built with.
 $(BUILD)/obj/bench/bench.o: CPPFLAGS += -DBUILD_FLAGS='"$(CFLAGS)"'
 
+# The tests fail if a stage file is missing from the registry in src/versions.c.
+$(BUILD)/obj/tests/test_matmul.o $(BUILD)/asan-obj/tests/test_matmul.o: \
+	CPPFLAGS += -DSTAGE_FILES=$(words $(KERNELS))
+
 # Rewritten only when the compiler or flags change, including flags given on the command
 # line. Everything depends on it, so no result can come from a mix of flags.
 BUILD_ID := $(CC) $(shell $(CC) -dumpfullversion) $(CFLAGS)
@@ -63,7 +67,7 @@ $(BUILD)/flags: FORCE
 
 $(BUILD)/asan-obj/%.o: %.c $(HEADERS) Makefile $(BUILD)/flags
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) $(ASAN_FLAGS) -Isrc -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(ASAN_FLAGS) -Isrc -c $< -o $@
 
 $(BUILD)/obj/%.o: %.c $(HEADERS) Makefile $(BUILD)/flags
 	@mkdir -p $(@D)
