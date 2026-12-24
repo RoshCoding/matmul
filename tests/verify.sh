@@ -22,6 +22,10 @@ cc=${CC:-gcc}
 flags="-O3 -march=native -std=gnu11 -ffp-contract=fast -Wall -Wextra"
 sanitize="-g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all"
 
+# Cache block sizes so small that even small matrices need several blocks in every
+# direction. Mistakes that need two boundaries at once would otherwise need huge matrices.
+tiny_blocks="-DMATMUL_MC=12 -DMATMUL_KC=5 -DMATMUL_NC=32"
+
 cd "$repo" || exit 2
 if [ ! -f src/versions.c ]; then
     echo "$repo is not the matmul repo"
@@ -54,6 +58,18 @@ check_flags() {
         echo "source files must not change the compiler's floating-point or optimization settings"
         ok=1
     fi
+    return $ok
+}
+
+# A blocked kernel (stages 2 to 4) with fixed sizes would make the tiny-block run meaningless.
+check_block_overrides() {
+    local ok=0 file name
+    for file in src/stage[2-4]_*.c; do
+        [ -e "$file" ] || continue
+        for name in MATMUL_MC MATMUL_KC MATMUL_NC; do
+            grep -qE "^#ifndef $name\$" "$file" || { echo "$file does not let the build set $name"; ok=1; }
+        done
+    done
     return $ok
 }
 
@@ -100,6 +116,10 @@ step "accuracy tests"                          "$tmp/test"
 # shellcheck disable=SC2086
 step "sanitizer build"                         build_tests $sanitize -o "$tmp/test_san"
 step "accuracy tests with sanitizers"          "$tmp/test_san"
+step "block sizes can be overridden"           check_block_overrides
+# shellcheck disable=SC2086
+step "tiny-block sanitizer build"              build_tests $sanitize $tiny_blocks -o "$tmp/test_tiny"
+step "accuracy tests with tiny blocks"         "$tmp/test_tiny"
 # shellcheck disable=SC2086
 step "benchmark build with sanitizers"         build_bench $sanitize -o "$tmp/bench"
 step "benchmark program runs"                  check_bench
