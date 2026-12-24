@@ -21,7 +21,7 @@
 #define BUILD_FLAGS "unknown"
 #endif
 
-#define SAMPLES 7
+#define SAMPLES 11
 #define MIN_SAMPLE_SECONDS 0.05
 #define MAX_ROWS 256
 
@@ -175,31 +175,42 @@ static int compare_doubles(const void *a, const void *b)
     return (x > y) - (x < y);
 }
 
+/*
+ * Every sample gets fresh matrices. Speed depends on which physical memory pages they
+ * land in (by up to 10% for naive at n = 256), so a single allocation would give a
+ * steady but unrepresentative number. Old matrices are kept until the end, because
+ * freed pages would otherwise be handed straight back.
+ */
 static struct row measure(const struct matmul_version *v, size_t n)
 {
-    float *A = make_matrix(n * n, 1);
-    float *B = make_matrix(n * n, 2);
-    float *C = make_matrix(n * n, 3);
+    float *A[SAMPLES], *B[SAMPLES], *C[SAMPLES];
+    for (int s = 0; s < SAMPLES; s++) {
+        A[s] = make_matrix(n * n, 1);
+        B[s] = make_matrix(n * n, 2);
+        C[s] = make_matrix(n * n, 3);
+    }
 
     /* Find how many calls fill one sample. This is also the warm-up. */
     size_t calls = 1;
-    double elapsed = time_calls(v->fn, n, 1, A, B, C);
+    double elapsed = time_calls(v->fn, n, 1, A[0], B[0], C[0]);
     while (elapsed < MIN_SAMPLE_SECONDS) {
         double scale = elapsed > 0 ? MIN_SAMPLE_SECONDS / elapsed * 1.2 : 10;
         if (scale > 10)
             scale = 10;
         calls = (size_t)((double)calls * scale) + 1;
-        elapsed = time_calls(v->fn, n, calls, A, B, C);
+        elapsed = time_calls(v->fn, n, calls, A[0], B[0], C[0]);
     }
 
     double t[SAMPLES];
     for (int s = 0; s < SAMPLES; s++)
-        t[s] = time_calls(v->fn, n, calls, A, B, C) / (double)calls;
+        t[s] = time_calls(v->fn, n, calls, A[s], B[s], C[s]) / (double)calls;
     qsort(t, SAMPLES, sizeof t[0], compare_doubles);
 
-    free(A);
-    free(B);
-    free(C);
+    for (int s = 0; s < SAMPLES; s++) {
+        free(A[s]);
+        free(B[s]);
+        free(C[s]);
+    }
     return (struct row){ v, n, calls, t[0], t[SAMPLES / 2], t[SAMPLES - 1] };
 }
 
