@@ -1,0 +1,21 @@
+# cpu: Intel(R) Core(TM) Ultra 7 258V
+# core: 1
+# governor: powersave
+# power_preference: balance_performance
+# on_ac: yes
+# huge_pages: [always] madvise never
+# compiler: gcc 16.2.1 20260810
+# flags: -O3 -march=native -std=gnu11 -ffp-contract=fast -Wall -Wextra
+# commit: 5907403
+# dirty: no
+# reportable: yes
+version,stage,m,n,k,threads,samples,calls_per_sample,best_s,median_s,worst_s,gflops_median,gflops_best,spread_pct,reportable
+naive,0,64,64,64,1,11,790,7.24546354e-05,7.4285343e-05,7.52686595e-05,7.0578,7.2361,3.79,yes
+naive,0,127,127,127,1,11,99,0.000600597919,0.00060300104,0.000612901687,6.7940,6.8211,2.04,yes
+naive,0,128,128,128,1,11,93,0.000653474849,0.000656557,0.000663604882,6.3883,6.4185,1.54,yes
+naive,0,255,255,255,1,11,11,0.005513187,0.005553465,0.00559641964,5.9715,6.0152,1.50,yes
+naive,0,256,256,256,1,11,7,0.00847711486,0.00921631671,0.00952498557,3.6408,3.9582,11.37,yes
+naive,0,511,511,511,1,11,1,0.051671505,0.052183697,0.052703099,5.1140,5.1647,1.98,yes
+naive,0,512,512,512,1,11,1,0.101699935,0.103095739,0.106235915,2.6037,2.6395,4.40,yes
+naive,0,1023,1023,1023,1,11,1,0.436773619,0.440144941,0.446441867,4.8648,4.9023,2.20,yes
+naive,0,1024,1024,1024,1,11,1,2.73748518,2.75786725,2.80222515,0.7787,0.7845,2.35,yes
