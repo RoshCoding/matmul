@@ -39,4 +39,9 @@ void matmul_naive(size_t m, size_t n, size_t k,
                   const float *restrict B, size_t ldb,
                   float *restrict C, size_t ldc);
 
+void matmul_reorder(size_t m, size_t n, size_t k,
+                    const float *restrict A, size_t lda,
+                    const float *restrict B, size_t ldb,
+                    float *restrict C, size_t ldc);
+
 #endif

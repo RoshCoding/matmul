@@ -6,6 +6,7 @@
  */
 const struct matmul_version matmul_versions[] = {
     { .name = "naive", .stage = 0, .fn = matmul_naive, .max_n = 1024, .threaded = false },
+    { .name = "reorder", .stage = 1, .fn = matmul_reorder, .max_n = 0, .threaded = false },
 };
 
 const size_t matmul_version_count = sizeof matmul_versions / sizeof matmul_versions[0];
