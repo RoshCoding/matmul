@@ -2,7 +2,7 @@
 
 ## Before you send a change
 
-**`tests/verify.sh` must end with `RESULT: PASS`.** It takes about 20 seconds.
+**`tests/verify.sh` must end with `RESULT: PASS`.** It takes about a minute.
 [docs/testing.md](docs/testing.md) explains what it checks. GitHub runs it again on every pull
 request, with both GCC and Clang.
 

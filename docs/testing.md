@@ -7,7 +7,7 @@ below before it is committed.**
 
 ```sh
 make test                    # accuracy tests only, a few seconds
-tests/verify.sh              # everything, about 20 seconds
+tests/verify.sh              # everything, about a minute
 CC=clang tests/verify.sh     # everything, built with Clang
 ```
 
@@ -24,6 +24,7 @@ checks that failed.
 | Build without warnings | Suspicious code |
 | **Accuracy tests** | Wrong answers |
 | **Accuracy tests with sanitizers** | Reading or writing outside a matrix, undefined behaviour |
+| **Accuracy tests with tiny blocks** | Mistakes where several cache blocks meet |
 | Benchmark program runs | A broken benchmark, or a version missing from it |
 | Comparison script | Wrong speedups, or comparing runs that should not be compared |
 | `make` builds everything | A broken Makefile |
@@ -55,6 +56,12 @@ wrong term shows.
 **The rounding bound:** a result may differ from the double-precision answer by at most
 `gamma(k+1) * (|C| + |A||B|)`, where `gamma(n) = n*u / (1 - n*u)` and `u = 2^-24`. This is the
 standard worst-case bound for a sum of this length. Two float32 results may differ by twice that.
+
+**Why tiny blocks?** From stage 2 on, the kernels cut matrices into blocks. Some mistakes only show
+when a matrix crosses several block boundaries at once, which would take huge matrices at the real
+block sizes. `verify.sh` therefore builds a second copy with blocks of 12 x 5 x 32, so that even small
+matrices cross all of them. Blocked kernels must let the build set `MATMUL_MC`, `MATMUL_KC` and
+`MATMUL_NC`, and `verify.sh` checks that they do.
 
 ## Who tests the tests?
 
