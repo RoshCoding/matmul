@@ -8,6 +8,8 @@ const struct matmul_version matmul_versions[] = {
     { .name = "naive", .stage = 0, .fn = matmul_naive, .max_n = 1024, .threaded = false },
     { .name = "reorder", .stage = 1, .fn = matmul_reorder, .max_n = 0, .threaded = false },
     { .name = "blocked", .stage = 2, .fn = matmul_blocked, .max_n = 0, .threaded = false },
+    { .name = "avx2", .stage = 3, .fn = matmul_avx2, .max_n = 0, .threaded = false,
+      .is_fallback = &matmul_avx2_is_fallback },
 };
 
 const size_t matmul_version_count = sizeof matmul_versions / sizeof matmul_versions[0];

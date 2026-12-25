@@ -28,6 +28,7 @@ struct matmul_version {
     matmul_fn fn;
     size_t max_n;   /* largest size the benchmark runs; 0 means no cap */
     bool threaded;
+    const bool *is_fallback;   /* if set and true, this build runs an earlier stage's code */
 };
 
 /* Every version ever written, oldest first. Entry 0 is naive, the test reference. */
@@ -48,5 +49,13 @@ void matmul_blocked(size_t m, size_t n, size_t k,
                     const float *restrict A, size_t lda,
                     const float *restrict B, size_t ldb,
                     float *restrict C, size_t ldc);
+
+void matmul_avx2(size_t m, size_t n, size_t k,
+                 const float *restrict A, size_t lda,
+                 const float *restrict B, size_t ldb,
+                 float *restrict C, size_t ldc);
+
+/* True if the build has no AVX2 or no FMA, so that matmul_avx2 runs matmul_blocked. */
+extern const bool matmul_avx2_is_fallback;
 
 #endif

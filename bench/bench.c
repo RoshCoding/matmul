@@ -7,6 +7,10 @@
 #define _GNU_SOURCE
 #include <dirent.h>
 #include <errno.h>
+#include <limits.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <sched.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -246,6 +250,23 @@ static bool version_exists(const char *name)
     return false;
 }
 
+/*
+ * Versions that pack allocate buffers on every call. By default, glibc may return freed
+ * memory to the system and then pay for page faults to get it back, and whether it does
+ * depends on what ran earlier in the process. That cost up to a fifth of the speed around
+ * n = 256. Keeping freed memory makes results independent of the order of the runs.
+ *
+ * Returns false where this is not possible: other C libraries, and sanitizer builds.
+ */
+static bool keep_freed_memory(void)
+{
+#ifdef __GLIBC__
+    return mallopt(M_MMAP_THRESHOLD, 32 * 1024 * 1024) && mallopt(M_TRIM_THRESHOLD, INT_MAX);
+#else
+    return false;
+#endif
+}
+
 static void usage(void)
 {
     puts("usage: bench [--version NAME] [--size N] [--core CPU] [--out-dir DIR] [--allow-battery]");
@@ -298,6 +319,9 @@ int main(int argc, char **argv)
             "       Plug in, or pass --allow-battery for a run that cannot be reported.");
 
     pin_to_p_core(core);
+    const bool keeps_memory = keep_freed_memory();
+    if (!keeps_memory)
+        puts("note: cannot control the memory allocator, so results may depend on the run order");
 
     const char *commit = getenv("MATMUL_COMMIT");
     const char *dirty = getenv("MATMUL_DIRTY");
@@ -308,6 +332,7 @@ int main(int argc, char **argv)
 
     static struct row rows[MAX_ROWS];
     size_t count = 0;
+    bool used_fallback = false;
 
     printf("%-12s %6s %8s %14s %14s %8s\n",
            "version", "n", "threads", "median GFLOP/s", "best GFLOP/s", "spread");
@@ -315,6 +340,11 @@ int main(int argc, char **argv)
         const struct matmul_version *version = &matmul_versions[v];
         if (only_version && strcmp(only_version, version->name) != 0)
             continue;
+        if (version->is_fallback && *version->is_fallback) {
+            used_fallback = true;
+            printf("note: this build cannot run %s, so its rows measure an earlier stage\n",
+                   version->name);
+        }
         for (size_t s = 0; s < (only_size ? 1 : NSIZES); s++) {
             size_t n = only_size ? only_size : DEFAULT_SIZES[s];
             if (version->max_n && n > version->max_n)
@@ -333,8 +363,8 @@ int main(int argc, char **argv)
 
     /* Checked again because the charger may have been pulled during the run. */
     bool ac = ac_at_start && on_ac_power();
-    bool reportable = ac && !allow_battery && strcmp(dirty, "no") == 0
-                      && strcmp(commit, "none") != 0;
+    bool reportable = ac && !allow_battery && !used_fallback && keeps_memory
+                      && strcmp(dirty, "no") == 0 && strcmp(commit, "none") != 0;
 
     char cpu[256], governor[64], preference[64], huge_pages[128], path[512];
     read_cpu_model(cpu, sizeof cpu);
@@ -357,9 +387,11 @@ int main(int argc, char **argv)
     }
     fprintf(f, "# cpu: %s\n# core: %d\n# governor: %s\n# power_preference: %s\n"
                "# on_ac: %s\n# huge_pages: %s\n# compiler: gcc %s\n# flags: %s\n"
-               "# commit: %s\n# dirty: %s\n# reportable: %s\n",
+               "# commit: %s\n# dirty: %s\n# used_fallback: %s\n# keeps_freed_memory: %s\n"
+               "# reportable: %s\n",
             cpu, core, governor, preference, ac ? "yes" : "no", huge_pages, __VERSION__,
-            BUILD_FLAGS, commit, dirty, reportable ? "yes" : "no");
+            BUILD_FLAGS, commit, dirty, used_fallback ? "yes" : "no",
+            keeps_memory ? "yes" : "no", reportable ? "yes" : "no");
     fprintf(f, "version,stage,m,n,k,threads,samples,calls_per_sample,best_s,median_s,worst_s,"
                "gflops_median,gflops_best,spread_pct,reportable\n");
     for (size_t i = 0; i < count; i++) {
