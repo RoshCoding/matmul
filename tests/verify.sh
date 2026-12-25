@@ -26,6 +26,10 @@ sanitize="-g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-
 # direction. Mistakes that need two boundaries at once would otherwise need huge matrices.
 tiny_blocks="-DMATMUL_MC=12 -DMATMUL_KC=5 -DMATMUL_NC=32"
 
+# Builds as if for an x86-64 CPU without AVX2 and FMA, where hand-written SIMD must fall back
+# to plain C. Machines that run this script normally have both, so it would go untested.
+no_avx2="-mno-avx2 -mno-fma"
+
 cd "$repo" || exit 2
 if [ ! -f src/versions.c ]; then
     echo "$repo is not the matmul repo"
@@ -120,6 +124,11 @@ step "block sizes can be overridden"           check_block_overrides
 # shellcheck disable=SC2086
 step "tiny-block sanitizer build"              build_tests $sanitize $tiny_blocks -o "$tmp/test_tiny"
 step "accuracy tests with tiny blocks"         "$tmp/test_tiny"
+if [ "$(uname -m)" = x86_64 ]; then
+    # shellcheck disable=SC2086
+    step "build without AVX2"                  build_tests $no_avx2 -o "$tmp/test_no_avx2"
+    step "accuracy tests without AVX2"         "$tmp/test_no_avx2"
+fi
 # shellcheck disable=SC2086
 step "benchmark build with sanitizers"         build_bench $sanitize -o "$tmp/bench"
 step "benchmark program runs"                  check_bench
