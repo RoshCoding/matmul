@@ -25,6 +25,7 @@ checks that failed.
 | **Accuracy tests** | Wrong answers |
 | **Accuracy tests with sanitizers** | Reading or writing outside a matrix, undefined behaviour |
 | **Accuracy tests with tiny blocks** | Mistakes where several cache blocks meet |
+| **Accuracy tests without AVX2** | A broken fallback for CPUs that lack AVX2 and FMA |
 | Benchmark program runs | A broken benchmark, or a version missing from it |
 | Comparison script | Wrong speedups, or comparing runs that should not be compared |
 | `make` builds everything | A broken Makefile |
@@ -62,6 +63,10 @@ when a matrix crosses several block boundaries at once, which would take huge ma
 block sizes. `verify.sh` therefore builds a second copy with blocks of 12 x 5 x 32, so that even small
 matrices cross all of them. Blocked kernels must let the build set `MATMUL_MC`, `MATMUL_KC` and
 `MATMUL_NC`, and `verify.sh` checks that they do.
+
+**Why without AVX2?** Hand-written AVX2 code falls back to plain C on CPUs that cannot run it. The
+machines that run `verify.sh` normally have AVX2, so without a separate build nobody would notice if the
+fallback were broken.
 
 ## Who tests the tests?
 

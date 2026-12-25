@@ -41,6 +41,8 @@ the number stays the same.
   a single set, a run can look steady and still be unrepresentative.
 - **One performance core.** Some CPUs mix fast and slow cores, so the program is pinned to a fast
   one.
+- **Freed memory is kept.** Versions that pack allocate buffers on every call. Without this setting,
+  page faults can slow some sizes by up to a fifth, depending on what ran before.
 - **The same compiler flags for every version**, so differences come from the code.
 - **Power-of-two sizes and their odd neighbours**, such as 1023 and 1024. They can behave very
   differently, and testing only one kind would mislead.
@@ -51,7 +53,10 @@ the number stays the same.
 Each CSV is marked `reportable: yes` or `no`. It is only reportable if:
 
 - the machine was **on AC power** from start to finish,
-- the code was **committed**, so that the results can be traced to an exact version.
+- the code was **committed**, so that the results can be traced to an exact version,
+- no version had to **fall back** to an earlier one because the CPU lacks AVX2 or FMA,
+- the program could make the system **keep freed memory** (it can with glibc, the usual C library on
+  Linux).
 
 `--allow-battery` allows a run on battery for trying things out, but it is never reportable.
 
@@ -80,6 +85,7 @@ samples vary, but the median is steady. Naive at n = 256 is an example, and the
 ## On your own machine
 
 Your numbers will differ, and possibly the pattern too, since it depends on cache sizes and
-memory speed. Close heavy programs, plug in, and compare only runs from the same machine.
+memory speed. **Close other programs and plug in**: light use of the laptop alone made our results
+1-5% slower. Compare only runs from the same machine.
 
 By default the benchmark uses CPU 1. Use `BENCH_ARGS="--core 3"` to pick another.
